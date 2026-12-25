@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0f0d" />
+  <title>Aether Wave · Panel Admin</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23131c18'/%3E%3Crect x='10' y='20' width='6' height='24' rx='3' fill='%237ee2a8'/%3E%3Crect x='22' y='12' width='6' height='40' rx='3' fill='%237ee2a8'/%3E%3Crect x='34' y='18' width='6' height='28' rx='3' fill='%237ee2a8'/%3E%3Crect x='46' y='24' width='6' height='16' rx='3' fill='%237ee2a8'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="app">
+    <aside class="side" aria-label="Navegación principal">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none">
+            <rect x="10" y="20" width="6" height="24" rx="3" fill="currentColor"/>
+            <rect x="22" y="12" width="6" height="40" rx="3" fill="currentColor" opacity=".92"/>
+            <rect x="34" y="18" width="6" height="28" rx="3" fill="currentColor" opacity=".82"/>
+            <rect x="46" y="24" width="6" height="16" rx="3" fill="currentColor" opacity=".7"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">Aether Wave</div>
+          <div class="brand-sub">Panel de administración</div>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <button data-view="dashboard" class="nav-btn active" type="button">
+          <span class="nav-ico" aria-hidden="true">📊</span>
+          <span>Panel</span>
+        </button>
+        <button data-view="users" class="nav-btn" type="button">
+          <span class="nav-ico" aria-hidden="true">👥</span>
+          <span>Usuarios</span>
+          <span id="navUsersCount" class="nav-badge muted hidden">0</span>
+        </button>
+        <button data-view="admin" class="nav-btn" type="button">
+          <span class="nav-ico" aria-hidden="true">💳</span>
+          <span>Pagos</span>
+          <span id="navPendingBadge" class="nav-badge warn hidden">0</span>
+        </button>
+        <button data-view="settings" class="nav-btn" type="button">
+          <span class="nav-ico" aria-hidden="true">⚙️</span>
+          <span>Configuración</span>
+        </button>
+        <button data-view="audit" class="nav-btn" type="button">
+          <span class="nav-ico" aria-hidden="true">🧾</span>
+          <span>Registro</span>
+        </button>
+        <button data-view="together" class="nav-btn" type="button">
+          <span class="nav-ico" aria-hidden="true">🎧</span>
+          <span>Escuchar juntos</span>
+          <span id="navTogetherBadge" class="nav-badge hidden">0</span>
+        </button>
+      </nav>
+
+      <div class="side-foot">
+        <div id="sessionInfo" class="muted small truncate">Sin sesión</div>
+        <div class="row compact">
+          <button id="refreshAllBtn" class="ghost small-btn hidden" type="button">↻ Actualizar</button>
+          <button id="logoutBtn" class="ghost small-btn hidden" type="button">Salir</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="top">
+        <div>
+          <p class="eyebrow">Aether Wave · Administración</p>
+          <h1 id="pageTitle">Acceso</h1>
+        </div>
+        <div class="top-actions">
+          <button id="mobileRefreshBtn" class="icon-btn hidden" type="button" title="Actualizar">↻</button>
+          <button id="mobileLogoutBtn" class="icon-btn hidden" type="button" title="Cerrar sesión">⎋</button>
+          <div id="statusPill" class="pill">Sin sesión</div>
+        </div>
+      </header>
+
+      <!-- AUTH VIEW -->
+      <section id="view-auth" class="card auth-card">
+        <h2>Acceso de administrador</h2>
+        <p class="muted">Este panel es exclusivo para la gestión de Aether Wave. Los clientes se registran y pagan directamente desde la app.</p>
+        <form id="loginForm" autocomplete="on">
+          <div class="grid2">
+            <label>Correo electrónico
+              <input id="authEmail" type="email" placeholder="admin@correo.com" autocomplete="email" required>
+            </label>
+            <label>Contraseña
+              <div class="pass-wrap">
+                <input id="authPass" type="password" placeholder="••••••••" autocomplete="current-password" required>
+                <button id="togglePassBtn" class="pass-toggle" type="button" aria-label="Mostrar u ocultar contraseña" title="Mostrar contraseña">👁</button>
+              </div>
+            </label>
+          </div>
+          <div class="row">
+            <button id="loginBtn" class="primary" type="submit">Entrar al panel</button>
+          </div>
+        </form>
+        <p id="authMsg" class="msg"></p>
+      </section>
+
+      <!-- DASHBOARD VIEW -->
+      <section id="view-dashboard" class="stack hidden">
+        <div id="dashAlertBanner" class="alert-banner hidden">
+          <div>
+            <strong id="dashAlertTitle">Tienes comprobantes por revisar</strong>
+            <div id="dashAlertSub" class="small muted">Revisa los pagos provisionales para aprobar o bloquear.</div>
+          </div>
+          <button id="dashAlertBtn" class="primary" type="button">Revisar ahora</button>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Resumen del negocio</h2>
+              <p class="muted small">Métricas en tiempo real de usuarios, suscripciones e ingresos.</p>
+            </div>
+            <span id="dashUpdated" class="muted small"></span>
+          </div>
+          <div class="kpi-grid" id="dashGrid"></div>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <h3>Distribución de usuarios</h3>
+            <div id="dashCountries" class="country-bars"></div>
+          </div>
+          <div class="card">
+            <h3>Estado del sistema</h3>
+            <div id="dashHealth" class="health-grid"></div>
+            <div class="row">
+              <button id="dashUsersBtn" class="primary" type="button">Gestionar usuarios</button>
+              <button id="dashPaymentsBtn" class="secondary" type="button">Revisar pagos</button>
+              <button id="dashSettingsBtn" class="ghost" type="button">Configuración</button>
+              <button id="copyLandingBtn" class="ghost" type="button">🔗 Copiar web clientes</button>
+              <a id="openLandingLink" class="ghost linkbtn-ghost" href="https://falejandro153.github.io/aetherwave-app/" target="_blank" rel="noopener">↗ Ver web clientes</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- USERS VIEW -->
+      <section id="view-users" class="card hidden">
+        <div class="section-head">
+          <div>
+            <h2>Usuarios</h2>
+            <p class="muted small" id="usersSummary">Cargando usuarios...</p>
+          </div>
+          <div class="row compact">
+            <button id="exportCsvBtn" class="secondary small-btn" type="button">⬇ Exportar CSV</button>
+          </div>
+        </div>
+        <div id="usersQuickStats" class="health-grid" style="margin-bottom:12px"></div>
+        <div class="grid3">
+          <label>Buscar (nombre o correo)
+            <input id="userSearch" type="text" placeholder="Ej: Juan o correo@ejemplo.com">
+          </label>
+          <label>Estado
+            <select id="userFilter">
+              <option value="">Todos los estados</option>
+              <option value="active">Activos</option>
+              <option value="trialing">En prueba</option>
+              <option value="expired">Vencidos</option>
+              <option value="blocked">Bloqueados</option>
+              <option value="admin">Administradores</option>
+            </select>
+          </label>
+          <label>País
+            <select id="userCountryFilter">
+              <option value="">Todos los países</option>
+              <option value="BO">Bolivia (BO)</option>
+              <option value="INT">Internacional</option>
+            </select>
+          </label>
+        </div>
+        <div id="adminUsers" class="list empty" style="margin-top:14px">Cargando...</div>
+      </section>
+
+      <!-- PAYMENTS VIEW -->
+      <section id="view-admin" class="stack hidden">
+        <div class="card">
+          <h2>Dar acceso rápido (cortesía / gracia)</h2>
+          <p class="muted small">Activa meses gratis o acceso de por vida a cualquier usuario registrado en la app.</p>
+          <div class="grid3">
+            <label>Correo del usuario
+              <input id="grantEmail" type="email" placeholder="usuario@correo.com">
+            </label>
+            <label>Duración
+              <select id="grantMonths">
+                <option value="1">1 mes de gracia</option>
+                <option value="2">2 meses de gracia</option>
+                <option value="3">3 meses de gracia</option>
+                <option value="6">6 meses de gracia</option>
+                <option value="12">12 meses de gracia</option>
+                <option value="0">De por vida</option>
+              </select>
+            </label>
+            <label>Nota (opcional)
+              <input id="grantNote" type="text" placeholder="Ej: Cortesía / promo lanzamiento">
+            </label>
+          </div>
+          <div class="row">
+            <button id="grantBtn" class="primary" type="button">Activar acceso</button>
+          </div>
+          <p id="grantMsg" class="msg"></p>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Pagos y comprobantes</h2>
+              <p class="muted small">Bolivia se confirma solo. Binance queda provisional hasta que apruebes o rechaces el comprobante.</p>
+            </div>
+            <span id="paymentsSummary" class="muted small"></span>
+          </div>
+          <div class="grid2">
+            <label>Buscar (correo, nombre o ID)
+              <input id="paySearch" type="text" placeholder="correo@ejemplo.com">
+            </label>
+            <label>Filtrar por estado
+              <select id="payFilter">
+                <option value="">Todos</option>
+                <option value="review">Requieren revisión (Provisional / Revisar)</option>
+                <option value="provisional">Solo provisionales</option>
+                <option value="pending">Pendientes (QR sin pagar)</option>
+                <option value="confirmed">Confirmados (Aprobado / Pagado)</option>
+                <option value="rejected">Rechazados</option>
+              </select>
+            </label>
+          </div>
+          <div id="adminPayments" class="list empty" style="margin-top:14px">Cargando...</div>
+        </div>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section id="view-settings" class="stack hidden">
+        <div class="card">
+          <h2>Precios, prueba gratis y límites de la app</h2>
+          <p class="muted small">Estos cambios se reflejan en vivo en Aether Wave sin compilar un nuevo APK.</p>
+          <div class="grid2">
+            <label>Precio Bolivia (Bs / mes)
+              <input id="cfgBob" type="number" min="1" step="1" value="12">
+            </label>
+            <label>Precio internacional (USD / mes)
+              <input id="cfgUsd" type="number" min="1" step="1" value="1">
+            </label>
+          </div>
+          <div class="grid2" style="margin-top:12px">
+            <label>Días de prueba gratis
+              <input id="cfgTrialDays" type="number" min="0" max="90" value="7">
+            </label>
+            <label>Máx. dispositivos por cuenta
+              <input id="cfgMaxDevices" type="number" min="1" max="20" value="2">
+            </label>
+            <label>Límite gratis (min/día)
+              <input id="cfgLimitMinutes" type="number" min="5" max="1440" value="60">
+            </label>
+            <label>Límite saltos/día
+              <input id="cfgLimitSkips" type="number" min="1" max="500" value="10">
+            </label>
+          </div>
+          <div class="grid2" style="margin-top:12px">
+            <label>Enlace base de Binance (respaldo)
+              <input id="cfgBinance" type="text" placeholder="https://app.binance.com/uni-qr/...">
+            </label>
+            <label>WhatsApp de soporte (código de país + número)
+              <input id="cfgWhatsApp" type="tel" inputmode="numeric" placeholder="59162227733">
+            </label>
+          </div>
+          <div class="row">
+            <button id="saveCfgBtn" class="primary" type="button">Guardar precios y límites</button>
+          </div>
+          <p id="cfgMsg" class="msg"></p>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Cobro QR automático · Bolivia</h2>
+              <p class="muted small">Corre directamente en Supabase (función <code>baneco-qr</code>). Las claves viajan por HTTPS y nunca se guardan en el navegador.</p>
+            </div>
+            <span id="bankStatusBadge" class="badge">Verificando...</span>
+          </div>
+          <div class="grid2">
+            <label>Usuario del banco
+              <input id="bankUser" type="text" autocomplete="off" placeholder="Usuario asignado">
+            </label>
+            <label>Contraseña del banco
+              <input id="bankPass" type="password" autocomplete="new-password" placeholder="••••••••">
+            </label>
+            <label>Llave AES (32 caracteres)
+              <input id="bankKey" type="text" autocomplete="off" placeholder="32 caracteres exactos">
+            </label>
+            <label>Cuenta de abono
+              <input id="bankAccount" type="text" autocomplete="off" placeholder="Número de cuenta">
+            </label>
+          </div>
+          <div class="row">
+            <button id="saveBankBtn" class="primary" type="button">Guardar claves del banco en Supabase</button>
+            <button id="testBankBtn" class="ghost" type="button">Probar conexión con el banco</button>
+          </div>
+          <p id="bankMsg" class="msg"></p>
+        </div>
+
+        <div class="card">
+          <h2>QR de Binance por plan (internacional)</h2>
+          <p class="muted small">Crea un cobro en Binance por cada duración y pega su enlace o sube su imagen QR. La app muestra el QR correspondiente según los meses elegidos.</p>
+          <div id="binancePlans" class="grid2"></div>
+          <div class="row">
+            <button id="saveBinancePlansBtn" class="primary" type="button">Guardar planes de Binance</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>QR fijo de respaldo (Bolivia)</h2>
+          <p class="muted small">Opcional: sube una imagen del QR fijo de tu cuenta para mostrarla como respaldo en la app.</p>
+          <div class="grid2">
+            <label>Imagen del QR
+              <input id="bankQrFile" type="file" accept="image/*">
+            </label>
+            <div id="bankQrPreview" class="qr-preview-wrap"></div>
+          </div>
+          <div class="row">
+            <button id="uploadBankQrBtn" class="secondary" type="button">Subir QR fijo</button>
+            <button id="clearBankQrBtn" class="ghost" type="button">Quitar QR fijo</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Aviso de nueva versión de la app</h2>
+              <p class="muted small">Controla el aviso de actualización dentro de Aether Wave (1.3.0+). Puede ser opcional o obligatorio.</p>
+            </div>
+            <span id="appVerBadge" class="badge muted">Sin anunciar</span>
+          </div>
+          <div class="grid3">
+            <label>Versión (ej. 2.3.3)
+              <input id="cfgVerName" type="text" placeholder="2.3.3">
+            </label>
+            <label>Código interno (versionCode)
+              <input id="cfgVerCode" type="number" min="1" step="1" placeholder="36">
+            </label>
+            <label>Enlace APK Celular (HTTPS)
+              <input id="cfgVerUrl" type="url" placeholder="https://...">
+            </label>
+          </div>
+          <label style="margin-top:12px">Enlace APK Android TV (HTTPS, opcional)
+            <input id="cfgVerTvUrl" type="url" placeholder="https://... (opcional para Android TV)">
+          </label>
+          <label style="margin-top:12px">Qué trae de nuevo
+            <textarea id="cfgVerNotes" rows="4" maxlength="1200" placeholder="Mejoras y novedades de esta versión..."></textarea>
+          </label>
+          <label class="checkbox-row" style="margin-top:10px">
+            <input id="cfgVerReq" type="checkbox">
+            <span>Obligatoria: no se puede usar la app sin actualizar</span>
+          </label>
+          <div class="row">
+            <button id="saveVerBtn" class="primary" type="button">Publicar versión</button>
+            <button id="clearVerBtn" class="ghost" type="button">Dejar de anunciar</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Cupones promocionales</h2>
+          <p class="muted small">Crea códigos (ej. <code>LANZAMIENTO15</code>) que tus usuarios canjean en la app (Ajustes → Suscripción) para sumar días gratis.</p>
+          <div class="grid3">
+            <label>Código
+              <input id="cpCode" type="text" placeholder="PROMO30" maxlength="24">
+            </label>
+            <label>Días gratis
+              <input id="cpDays" type="number" min="1" max="3650" value="15">
+            </label>
+            <label>Usos máximos
+              <input id="cpMaxUses" type="number" min="1" max="10000" value="50">
+            </label>
+          </div>
+          <label style="margin-top:10px">Nota interna (opcional)
+            <input id="cpNote" type="text" placeholder="Ej: Promo lanzamiento diciembre">
+          </label>
+          <div class="row">
+            <button id="addCouponBtn" class="primary" type="button">Crear cupón</button>
+          </div>
+          <div class="divider"></div>
+          <div id="couponList" class="list empty">Sin cupones creados.</div>
+        </div>
+
+        <div class="card">
+          <h2>Anuncios y promociones (en vivo en la app)</h2>
+          <p class="muted small">El anuncio activo más reciente aparece automáticamente al abrir Aether Wave. Puedes activarlos, pausarlos o eliminarlos.</p>
+          <div class="grid2">
+            <label>Título
+              <input id="annTitle" type="text" placeholder="Ej: Promo 2x1 este fin de semana">
+            </label>
+            <label>Tipo
+              <select id="annKind">
+                <option value="info">📢 Información</option>
+                <option value="promo">🎉 Promoción</option>
+                <option value="warn">⚠️ Aviso importante</option>
+              </select>
+            </label>
+          </div>
+          <label style="margin-top:12px">Mensaje
+            <textarea id="annBody" rows="3" placeholder="Escribe el mensaje que verán los usuarios en la app..."></textarea>
+          </label>
+          <label class="checkbox-row" style="margin-top:10px">
+            <input id="annActive" type="checkbox" checked>
+            <span>Publicar como activo inmediatamente</span>
+          </label>
+          <div class="row">
+            <button id="addAnnBtn" class="primary" type="button">Publicar anuncio</button>
+          </div>
+          <div class="divider"></div>
+          <div id="annList" class="list empty">Sin anuncios.</div>
+        </div>
+
+        <div class="card">
+          <h2>Restricciones y Baneos</h2>
+          <p class="muted small">Restringe dispositivos concretos (no podrán entrar ni creando otra cuenta) o banea cantantes/artistas globalmente o para un usuario específico.</p>
+
+          <h3 style="margin-top:14px">Artistas / cantantes baneados</h3>
+          <div class="grid2">
+            <label>Nombre del artista
+              <input id="banArtistName" type="text" placeholder="Ej: Bad Bunny">
+            </label>
+            <label>ID de YouTube (opcional)
+              <input id="banArtistId" type="text" placeholder="UC... (opcional)">
+            </label>
+          </div>
+          <div class="grid2" style="margin-top:8px">
+            <label>Aplicar a (vacío = toda la app)
+              <input id="banArtistEmail" type="email" placeholder="Global (o correo del usuario)">
+            </label>
+            <label>Motivo (opcional)
+              <input id="banArtistReason" type="text" placeholder="Control parental / contenido restringido">
+            </label>
+          </div>
+          <div class="row">
+            <button id="addBanArtistBtn" class="primary" type="button">Banear artista</button>
+          </div>
+          <p id="banArtistMsg" class="msg"></p>
+          <div id="bannedArtistsList" class="list empty" style="margin-top:10px">Sin artistas baneados.</div>
+
+          <div class="divider"></div>
+
+          <h3>Dispositivos baneados</h3>
+          <div class="grid2">
+            <label>ID del dispositivo
+              <input id="banDeviceId" type="text" placeholder="Puedes copiarlo desde Usuarios → Equipos">
+            </label>
+            <label>Motivo
+              <input id="banDeviceReason" type="text" placeholder="Dispositivo restringido por administración">
+            </label>
+          </div>
+          <div class="row">
+            <button id="addBanDeviceBtn" class="secondary" type="button">Banear dispositivo</button>
+          </div>
+          <p id="banDeviceMsg" class="msg"></p>
+          <div id="bannedDevicesList" class="list empty" style="margin-top:10px">Sin dispositivos baneados.</div>
+        </div>
+      </section>
+
+      <!-- AUDIT VIEW -->
+      <section id="view-audit" class="card hidden">
+        <div class="section-head">
+          <div>
+            <h2>Registro de auditoría</h2>
+            <p class="muted small">Historial completo de acciones administrativas (gracias, pagos, bloqueos y ajustes).</p>
+          </div>
+          <div class="row compact">
+            <label class="inline-filter">
+              <select id="auditFilter">
+                <option value="">Todas las acciones</option>
+                <option value="grant">Gracias / cortesías</option>
+                <option value="payment">Pagos aprobados / rechazados</option>
+                <option value="block">Bloqueos / desbloqueos</option>
+                <option value="bank">Configuración bancaria</option>
+              </select>
+            </label>
+            <button id="refreshAuditBtn" class="ghost small-btn" type="button">↻ Actualizar</button>
+            <button id="exportAuditCsvBtn" class="secondary small-btn" type="button">⬇ Exportar CSV</button>
+          </div>
+        </div>
+        <div id="auditList" class="list empty" style="margin-top:12px">Cargando...</div>
+      </section>
+
+      <!-- TOGETHER VIEW -->
+      <section id="view-together" class="card hidden">
+        <div class="section-head">
+          <div>
+            <h2>Escuchar juntos</h2>
+            <p class="muted small">Salas y códigos de 6 dígitos creados por anfitriones (vigencia de 10 min).</p>
+          </div>
+          <div class="row compact">
+            <span id="togetherActiveCount" class="pill ok">0 activas</span>
+            <button id="refreshTogetherBtn" class="ghost small-btn" type="button">↻ Actualizar</button>
+          </div>
+        </div>
+        <div class="grid2" style="margin-bottom:10px">
+          <label>Buscar (anfitrión, correo o código)
+            <input id="togetherSearch" type="text" placeholder="Ej: 482917 o correo@ejemplo.com">
+          </label>
+          <label>Estado de la sala
+            <select id="togetherFilter">
+              <option value="">Todas las salas</option>
+              <option value="active">Solo activas</option>
+              <option value="expired">Expiradas</option>
+            </select>
+          </label>
+        </div>
+        <p class="muted small">Las salas se sincronizan mediante canal cifrado en tiempo real. La lista de oyentes conectados requerirá que la app reporte presencia en una versión futura.</p>
+        <div id="togetherList" class="list empty" style="margin-top:12px">Cargando...</div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="mobile-nav" id="mobileNav" aria-label="Menú móvil">
+    <button data-view="dashboard" class="mnav-btn active" type="button"><span>📊</span><small>Panel</small></button>
+    <button data-view="users" class="mnav-btn" type="button"><span>👥</span><small>Usuarios</small></button>
+    <button data-view="admin" class="mnav-btn" type="button"><span>💳</span><small>Pagos</small><em id="mnavPendingBadge" class="mnav-dot hidden">0</em></button>
+    <button data-view="settings" class="mnav-btn" type="button"><span>⚙️</span><small>Ajustes</small></button>
+    <button data-view="audit" class="mnav-btn" type="button"><span>🧾</span><small>Registro</small></button>
+    <button data-view="together" class="mnav-btn" type="button"><span>🎧</span><small>Juntos</small></button>
+  </nav>
+
+  <!-- ACTION MODAL -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="section-head">
+        <h3 id="modalTitle">Acción</h3>
+        <button id="modalCloseBtn" class="icon-btn" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalFoot" class="row end"></div>
+    </div>
+  </div>
+
+  <!-- PROOF IMAGE LIGHTBOX -->
+  <div id="lightbox" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="lightbox-card">
+      <div class="section-head">
+        <h3 id="lightboxTitle">Comprobante de pago</h3>
+        <div class="row compact">
+          <a id="lightboxOpenLink" class="secondary small-btn linkbtn" href="#" target="_blank" rel="noopener">Abrir original</a>
+          <button id="lightboxCloseBtn" class="icon-btn" type="button" aria-label="Cerrar">✕</button>
+        </div>
+      </div>
+      <img id="lightboxImg" src="" alt="Comprobante" />
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
